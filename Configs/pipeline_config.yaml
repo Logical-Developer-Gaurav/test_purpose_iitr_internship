@@ -1,0 +1,18 @@
+# This file stores all variables, paths, and settings.
+# Do not hardcode these values in the Python scripts.
+
+paths:
+  # The folder containing the raw PDF files to be processed
+  input_folder: "C:/Users/user2/Desktop/IITR_internship_i23ma003/Building the ICH Knowledge Base/pdf"
+  
+  # The final destination and filename for the cleaned database
+  output_file: "C:/Users/user2/Desktop/IITR_internship_i23ma003/Building the ICH Knowledge Base/corpus.parquet"
+
+parameters:
+  # The maximum number of tokens allowed per chunk. 
+  # This is set to 512 to match the context limit of the chosen embedding model.
+  max_tokens: 512
+  
+  # The HuggingFace identifier for the embedding model we plan to use.
+  # The tokenizer for this specific model ensures we cut chunks accurately.
+  embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
