@@ -54,4 +54,4 @@ def process_ich_pdfs(folder_path: str, embedding_model: str, max_tokens: int = 5
             print(f" Failed to process {pdf_path.name}. Error: {e}")
 
     print("\nBatch processing complete.")
-    return all_document_chunks
+    return all_document_chunks                                    

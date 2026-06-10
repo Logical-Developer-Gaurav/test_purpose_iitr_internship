@@ -18,7 +18,7 @@ def run_pipeline():
     """
     The main execution flow. It strings together extraction, cleaning, and exporting.
     """
-    print("--- 🚀 Starting the RAG Knowledge Base Pipeline ---")
+    print("---  Starting the RAG Knowledge Base Pipeline ---")
     
     # ---------------------------------------------------------
     # Phase 0: Load configurations
@@ -59,7 +59,7 @@ def run_pipeline():
     kb_dataframe = create_structured_dataframe(clean_chunked_data)
     export_to_parquet(kb_dataframe, output_filename=output_file)
             
-    print("\n--- ✅ Pipeline Complete ---")
+    print("\n---  Pipeline Complete ---")
 
 # This standard Python idiom ensures the code inside runs ONLY if this script 
 # is executed directly (e.g., via `python main.py`), and not if it is imported elsewhere.

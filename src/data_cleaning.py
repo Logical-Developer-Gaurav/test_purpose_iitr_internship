@@ -2,49 +2,74 @@ import re
 
 def filter_chunk_noise(all_document_chunks):
     """
-    Takes the dictionary of raw document chunks and filters out noise
-    (short strings, page numbers, Table of Contents) using RegEx rules.
+    Takes a dictionary of raw document chunks, scrubs generalized PDF boilerplate 
+    (TOC dots, standalone page numbers, formatting artifacts), and filters out 
+    noise using semantic thresholds.
     """
-    print("\nStarting noise filtering process...")
+    print("\nStarting generalized noise filtering process...")
     
-    # Dictionary to store the cleaned chunks
     filtered_document_chunks = {}
-    
-    # Counters to track how much noise was removed for logging purposes
     total_chunks_before = 0
     total_chunks_after = 0
 
-    # Iterate over every document and its associated list of chunks
-    for filename, chunks in all_document_chunks.items():
+    # Define generalized patterns for common PDF noise that takes up an entire chunk
+    general_patterns = [
+        r'^\s*(?:Page|Pg\.?)\s*\d+\s*(?:of\s*\d+)?\s*$',  # Matches "Page 4", "Page 4 of 15"
+        r'^\s*\d+\s*$',                                   # Matches standalone digits (e.g., stray page numbers)
+        r'^\s*table of contents\s*$'                      # Matches standalone "table of contents"
+    ]
+    chunk_drop_regex = re.compile('|'.join(general_patterns), re.IGNORECASE)
+
+    for filename, chunks in all_document_chunks.items():   
         valid_chunks = []
         total_chunks_before += len(chunks)
 
         for chunk in chunks:
-            # Extract the raw text and remove any leading/trailing whitespace or newlines
             text = chunk.text.strip()
+
+            # -----------------------------------------
+            # NEW STEP: Block-Level TOC Detection
+            # -----------------------------------------
+            # If a single chunk contains 2 or more distinct long dotted lines(greater than 10 dots consecutively), 
+            # it is a combined Table of Contents block. Drop it immediately.
+            if len(re.findall(r'\.{10,}', text)) >= 2:                     
+                continue
             
-            # RULE 1: Length Check
-            # Search engines don't benefit from extremely short strings (e.g., standalone letters)
+            # -----------------------------------------
+            # STEP 1: Scrub intra-chunk formatting noise
+            # -----------------------------------------
+            
+            # Target TOC artifacts: Replace 3 or more consecutive dots anywhere in the text
+            text = re.sub(r'\.{3,}', ' ', text)
+            
+            # Target common underscore lines (often used for separation or forms)
+            text = re.sub(r'_{3,}', ' ', text)
+            
+            # Clean up residual excessive whitespace left by the replacements above
+            text = re.sub(r'\s+', ' ', text).strip()
+            
+            # Update the chunk with the scrubbed text
+            chunk.text = text
+            
+            # -----------------------------------------
+            # STEP 2: Evaluate if the entire chunk should be dropped
+            # -----------------------------------------
+            
+            # Drop the chunk entirely if it's just a page number or matched boilerplate
+            if chunk_drop_regex.match(text):
+                continue
+            
+            # Evaluate semantic weight: fragments that are too short offer no value to an LLM , reomve it if it has less than 10 characters    
             if len(text) < 10:
                 continue
                 
-            # RULE 2: Page Number Filter
-            # ^(page\s*)?\d+$ matches exact strings like "12", "page 12", "Page   4"
-            # ^ asserts start of string, $ asserts end of string, \d+ matches 1 or more digits
-            if re.match(r'^(page\s*)?\d+$', text, re.IGNORECASE):
-                continue
-                
-            # RULE 3: Table of Contents Filter
-            # Checks for the exact phrase "table of contents" 
-            # OR uses RegEx to match dotted lines ending in numbers (e.g., "Introduction ........ 4")
-            # \.{4,} matches 4 or more consecutive dots
-            if text.lower() == "table of contents" or re.search(r'\.{4,}\s*\d+$', text):
+            # A chunk should contain at least a few words to be structurally meaningful   
+            if len(text.split()) < 5:
                 continue
 
-            # If the text does not trigger any 'continue' statements, it is valid data.
+            # If it survives all checks, it's valid data
             valid_chunks.append(chunk)
             
-        # Store the surviving chunks back under their filename
         filtered_document_chunks[filename] = valid_chunks
         total_chunks_after += len(valid_chunks)
         print(f" - {filename}: Kept {len(valid_chunks)} valid chunks (removed {len(chunks) - len(valid_chunks)}).")

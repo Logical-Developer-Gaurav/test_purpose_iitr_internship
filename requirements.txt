@@ -1,0 +1,5 @@
+docling
+transformers
+pandas
+pyarrow
+pyyaml
